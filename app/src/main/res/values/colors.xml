@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="leafstats_icon_background">#0F1B2B</color>
+    <color name="leafstats_icon_background">#6B4935</color>
+    <color name="leafcolour_oasis">#206B4D</color>
+    <color name="leafcolour_noyer">#6B4935</color>
+    <color name="leafcolour_or_naturel">#C5A46D</color>
+    <color name="leafcolour_creme_foncee">#DCCBB1</color>
+    <color name="leafcolour_brun_sable">#B69A7B</color>
 </resources>
