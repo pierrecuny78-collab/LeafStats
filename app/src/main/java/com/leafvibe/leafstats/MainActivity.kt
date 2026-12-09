@@ -4,9 +4,12 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
@@ -19,6 +22,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.leafvibe.leafstats.data.Country
 import com.leafvibe.leafstats.data.IndicatorResult
 import com.leafvibe.leafstats.data.WorldBankRepository
 import kotlinx.coroutines.launch
@@ -44,6 +48,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun LeafStatsApp(repository: WorldBankRepository) {
     var tab by remember { mutableIntStateOf(0) }
+    var selectedCountry by remember { mutableStateOf(Country.FRANCE) }
     var results by remember { mutableStateOf<List<IndicatorResult>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -56,7 +61,7 @@ private fun LeafStatsApp(repository: WorldBankRepository) {
             loading = true
             error = null
             try {
-                val (data, isCached) = repository.loadFrance()
+                val (data, isCached) = repository.loadCountry(selectedCountry)
                 results = data
                 cached = isCached
                 updated = true
@@ -68,7 +73,7 @@ private fun LeafStatsApp(repository: WorldBankRepository) {
         }
     }
 
-    LaunchedEffect(Unit) { refresh() }
+    LaunchedEffect(selectedCountry) { refresh() }
 
     Scaffold(
         topBar = {
@@ -96,7 +101,7 @@ private fun LeafStatsApp(repository: WorldBankRepository) {
         containerColor = Page
     ) { padding ->
         when (tab) {
-            0 -> Dashboard(Modifier.padding(padding), results, loading, error, cached, ::refresh)
+            0 -> Dashboard(Modifier.padding(padding), results, loading, error, cached, selectedCountry, { selectedCountry = it }, ::refresh)
             1 -> Themes(Modifier.padding(padding), results)
             else -> Sources(Modifier.padding(padding), updated)
         }
@@ -110,8 +115,18 @@ private fun Dashboard(
     loading: Boolean,
     error: String?,
     cached: Boolean,
+    country: Country,
+    onCountryChange: (Country) -> Unit,
     refresh: () -> Unit
 ) {
+    var search by remember { mutableStateOf("") }
+    val filtered = remember(results, search) {
+        if (search.isBlank()) results else results.filter {
+            it.definition.title.contains(search, ignoreCase = true) ||
+                it.definition.category.contains(search, ignoreCase = true) ||
+                it.definition.description.contains(search, ignoreCase = true)
+        }
+    }
     LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Card(colors = CardDefaults.cardColors(containerColor = Navy), shape = RoundedCornerShape(22.dp)) {
@@ -120,17 +135,44 @@ private fun Dashboard(
                     Spacer(Modifier.height(7.dp))
                     Text("Des statistiques officielles pour comprendre l'économie et la société, année après année.", color = Color(0xFFE0E9E3))
                     Spacer(Modifier.height(14.dp))
-                    Surface(color = Green, shape = RoundedCornerShape(50)) {
-                        Text("FRANCE  ·  Données Banque mondiale", Modifier.padding(horizontal = 12.dp, vertical = 7.dp), color = Navy, style = MaterialTheme.typography.labelLarge)
+                    Text("PÉRIMÈTRE GÉOGRAPHIQUE", color = Color(0xFFB7C9BD), style = MaterialTheme.typography.labelSmall)
+                    Spacer(Modifier.height(8.dp))
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        items(WorldBankRepository.countries) { option ->
+                            FilterChip(
+                                selected = country.code == option.code,
+                                onClick = { onCountryChange(option) },
+                                label = { Text(option.name) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = Green,
+                                    selectedLabelColor = Navy,
+                                    labelColor = Color.White
+                                )
+                            )
+                        }
                     }
                 }
             }
         }
         item {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                Text("Indicateurs clés", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Navy)
-                Text("6 suivis", style = MaterialTheme.typography.labelMedium, color = Muted)
+                Column {
+                    Text("Indicateurs clés", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Navy)
+                    Text(country.name + " · " + results.size + " séries disponibles", color = Muted, style = MaterialTheme.typography.labelSmall)
+                }
+                if (loading) CircularProgressIndicator(Modifier.size(22.dp), color = Green, strokeWidth = 2.dp)
             }
+        }
+        item {
+            OutlinedTextField(
+                value = search,
+                onValueChange = { search = it },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                placeholder = { Text("Rechercher un indicateur ou un thème") },
+                shape = RoundedCornerShape(14.dp)
+            )
         }
         if (loading && results.isEmpty()) item {
             LinearProgressIndicator(Modifier.fillMaxWidth(), color = Green)
@@ -147,10 +189,11 @@ private fun Dashboard(
                 }
             }
         }
-        if (cached) item { Text("Mode hors ligne : dernières données enregistrées affichées.", color = Muted, style = MaterialTheme.typography.bodySmall) }
-        items(results, key = { it.definition.id }) { result -> IndicatorCard(result) }
+        if (cached) item { Text("Mode hors ligne ou données partielles : les dernières observations enregistrées sont affichées.", color = Muted, style = MaterialTheme.typography.bodySmall) }
+        items(filtered, key = { it.definition.id }) { result -> IndicatorCard(result) }
+        if (!loading && filtered.isEmpty() && results.isNotEmpty()) item { Text("Aucun indicateur ne correspond à cette recherche.", color = Muted) }
         if (!loading && results.isNotEmpty()) item {
-            Text("Les valeurs correspondent aux dernières observations publiées par la source. Les années peuvent différer selon l'indicateur.", color = Muted, style = MaterialTheme.typography.bodySmall)
+            Text("Les années de référence peuvent différer selon l'indicateur. Une valeur absente n'est pas remplacée par une estimation inventée.", color = Muted, style = MaterialTheme.typography.bodySmall)
         }
     }
 }
@@ -167,7 +210,7 @@ private fun IndicatorCard(result: IndicatorResult) {
                     Text(result.definition.category, color = Muted, style = MaterialTheme.typography.labelSmall)
                 }
                 Surface(color = Color(0xFFE8F7ED), shape = RoundedCornerShape(50)) {
-                    Text("OFFICIEL", Modifier.padding(horizontal = 9.dp, vertical = 5.dp), color = Color(0xFF168A45), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                    Text(if (result.fromCache) "ARCHIVÉ" else "OFFICIEL", Modifier.padding(horizontal = 9.dp, vertical = 5.dp), color = Color(0xFF168A45), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                 }
             }
             if (latest != null) {
@@ -182,6 +225,8 @@ private fun IndicatorCard(result: IndicatorResult) {
                 }
                 Sparkline(result.points.map { it.value })
                 Text(result.definition.description, color = Muted, style = MaterialTheme.typography.bodySmall)
+            } else {
+                Text("Aucune observation disponible pour ce territoire.", color = Muted)
             }
             Text("Source : Banque mondiale · ${result.definition.id}", color = Muted, style = MaterialTheme.typography.labelSmall)
         }
@@ -210,14 +255,14 @@ private fun Sparkline(values: List<Double>) {
 @Composable
 private fun Themes(modifier: Modifier, results: List<IndicatorResult>) {
     val themes = listOf(
-        "Emploi et recrutement" to "Chômage, embauches et marché du travail",
+        "Emploi et recrutement" to "Chômage, taux d'emploi et participation au marché du travail",
         "Métiers et professions" to "Effectifs, rémunérations et évolution des métiers",
-        "Banques et finance" to "Crédit, épargne et établissements financiers",
-        "Économie et entreprises" to "PIB, inflation, activité et entreprises",
+        "Banques et finance" to "Crédit au secteur privé et financement de l'économie",
+        "Économie et entreprises" to "PIB, inflation et richesse par habitant",
         "Logement" to "Prix, loyers, construction et accès au logement",
-        "Éducation" to "Scolarité, diplômes et enseignement supérieur",
-        "Santé et population" to "Démographie et santé publique",
-        "Environnement et énergie" to "Climat, émissions, ressources et énergie",
+        "Éducation" to "Scolarité, diplômes et enseignement",
+        "Santé et population" to "Démographie et espérance de vie",
+        "Environnement et énergie" to "Énergies renouvelables et émissions de CO₂",
         "Transports" to "Mobilité et infrastructures",
         "Numérique" to "Accès à Internet et transformation numérique",
         "Comparaisons internationales" to "Comparer les pays et les périodes"
@@ -225,7 +270,18 @@ private fun Themes(modifier: Modifier, results: List<IndicatorResult>) {
     LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { Text("Tous les domaines", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Navy) }
         items(themes) { (title, description) ->
-            val count = results.count { it.definition.category == title || (title == "Économie et entreprises" && it.definition.category == "Économie") || (title == "Santé et population" && it.definition.category == "Population") }
+            val count = results.count { result ->
+                when (title) {
+                    "Emploi et recrutement" -> result.definition.category == "Emploi"
+                    "Banques et finance" -> result.definition.category == "Finance"
+                    "Économie et entreprises" -> result.definition.category == "Économie"
+                    "Éducation" -> result.definition.category == "Éducation"
+                    "Santé et population" -> result.definition.category == "Santé" || result.definition.category == "Population"
+                    "Environnement et énergie" -> result.definition.category == "Environnement"
+                    "Numérique" -> result.definition.category == "Numérique"
+                    else -> false
+                }
+            }
             Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
                 Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -253,7 +309,7 @@ private fun Sources(modifier: Modifier, loaded: Boolean) {
     )
     LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { Text("Sources et fiabilité", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Navy) }
-        item { Text("Chaque donnée doit garder sa source, son code d'indicateur, son unité, son territoire et son année de référence.", color = Muted) }
+        item { Text("Chaque donnée conserve sa source, son code, son unité, son territoire et son année de référence.", color = Muted) }
         items(sources) { (name, status) ->
             Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp)) {
