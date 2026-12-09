@@ -27,17 +27,32 @@ import com.leafvibe.leafstats.data.IndicatorResult
 import com.leafvibe.leafstats.data.WorldBankRepository
 import kotlinx.coroutines.launch
 
-private val Navy = Color(0xFF0F1B2B)
-private val Green = Color(0xFF22C55E)
-private val Page = Color(0xFFF3F6F4)
-private val Muted = Color(0xFF65736B)
+// Palette officielle LeafColour
+private val Oasis = Color(0xFF206B4D)       // Vert Oasis
+private val Noyer = Color(0xFF6B4935)       // Noyer
+private val OrNaturel = Color(0xFFC5A46D)   // Or naturel
+private val CremeFoncee = Color(0xFFDCCBB1) // Crème foncée
+private val BrunSable = Color(0xFFB69A7B)   // Brun sable
+private val Page = CremeFoncee
+private val Muted = Noyer
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val repository = WorldBankRepository(applicationContext)
         setContent {
-            MaterialTheme(colorScheme = lightColorScheme(primary = Green, onPrimary = Navy, secondary = Navy, background = Page, surface = Color.White)) {
+            MaterialTheme(colorScheme = lightColorScheme(
+                primary = Oasis,
+                onPrimary = Color.White,
+                secondary = Noyer,
+                onSecondary = Color.White,
+                tertiary = OrNaturel,
+                background = Page,
+                onBackground = Noyer,
+                surface = Color(0xFFFFF9F1),
+                onSurface = Noyer,
+                outline = BrunSable
+            )) {
                 LeafStatsApp(repository)
             }
         }
@@ -80,13 +95,13 @@ private fun LeafStatsApp(repository: WorldBankRepository) {
             TopAppBar(
                 title = {
                     Column {
-                        Text("LeafStats", fontWeight = FontWeight.Bold, color = Navy)
+                        Text("LeafStats", fontWeight = FontWeight.Bold, color = Noyer)
                         Text("Observatoire des statistiques", style = MaterialTheme.typography.labelSmall, color = Muted)
                     }
                 },
                 actions = {
                     IconButton(onClick = { refresh() }, enabled = !loading) {
-                        Icon(Icons.Outlined.Refresh, contentDescription = "Actualiser", tint = Navy)
+                        Icon(Icons.Outlined.Refresh, contentDescription = "Actualiser", tint = Noyer)
                     }
                 }
             )
@@ -129,13 +144,13 @@ private fun Dashboard(
     }
     LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
-            Card(colors = CardDefaults.cardColors(containerColor = Navy), shape = RoundedCornerShape(22.dp)) {
+            Card(colors = CardDefaults.cardColors(containerColor = Noyer), shape = RoundedCornerShape(22.dp)) {
                 Column(Modifier.fillMaxWidth().padding(20.dp)) {
                     Text("Observer les évolutions", color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(7.dp))
-                    Text("Des statistiques officielles pour comprendre l'économie et la société, année après année.", color = Color(0xFFE0E9E3))
+                    Text("Des statistiques officielles pour comprendre l'économie et la société, année après année.", color = CremeFoncee)
                     Spacer(Modifier.height(14.dp))
-                    Text("PÉRIMÈTRE GÉOGRAPHIQUE", color = Color(0xFFB7C9BD), style = MaterialTheme.typography.labelSmall)
+                    Text("PÉRIMÈTRE GÉOGRAPHIQUE", color = BrunSable, style = MaterialTheme.typography.labelSmall)
                     Spacer(Modifier.height(8.dp))
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                         items(WorldBankRepository.countries) { option ->
@@ -144,8 +159,8 @@ private fun Dashboard(
                                 onClick = { onCountryChange(option) },
                                 label = { Text(option.name) },
                                 colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = Green,
-                                    selectedLabelColor = Navy,
+                                    selectedContainerColor = Oasis,
+                                    selectedLabelColor = Noyer,
                                     labelColor = Color.White
                                 )
                             )
@@ -157,10 +172,10 @@ private fun Dashboard(
         item {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                 Column {
-                    Text("Indicateurs clés", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Navy)
+                    Text("Indicateurs clés", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Noyer)
                     Text(country.name + " · " + results.size + " séries disponibles", color = Muted, style = MaterialTheme.typography.labelSmall)
                 }
-                if (loading) CircularProgressIndicator(Modifier.size(22.dp), color = Green, strokeWidth = 2.dp)
+                if (loading) CircularProgressIndicator(Modifier.size(22.dp), color = Oasis, strokeWidth = 2.dp)
             }
         }
         item {
@@ -175,14 +190,14 @@ private fun Dashboard(
             )
         }
         if (loading && results.isEmpty()) item {
-            LinearProgressIndicator(Modifier.fillMaxWidth(), color = Green)
+            LinearProgressIndicator(Modifier.fillMaxWidth(), color = Oasis)
             Text("Récupération des données officielles…", color = Muted)
         }
         error?.let { message ->
             item {
-                Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFFFF1E8))) {
+                Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFF3E8D8))) {
                     Column(Modifier.padding(16.dp)) {
-                        Text("Données non disponibles", fontWeight = FontWeight.Bold, color = Navy)
+                        Text("Données non disponibles", fontWeight = FontWeight.Bold, color = Noyer)
                         Text(message, color = Muted)
                         TextButton(onClick = refresh) { Text("Réessayer") }
                     }
@@ -206,22 +221,22 @@ private fun IndicatorCard(result: IndicatorResult) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(result.definition.title, color = Navy, fontWeight = FontWeight.SemiBold)
+                    Text(result.definition.title, color = Noyer, fontWeight = FontWeight.SemiBold)
                     Text(result.definition.category, color = Muted, style = MaterialTheme.typography.labelSmall)
                 }
-                Surface(color = Color(0xFFE8F7ED), shape = RoundedCornerShape(50)) {
-                    Text(if (result.fromCache) "ARCHIVÉ" else "OFFICIEL", Modifier.padding(horizontal = 9.dp, vertical = 5.dp), color = Color(0xFF168A45), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                Surface(color = Color(0xFFE8F0E9), shape = RoundedCornerShape(50)) {
+                    Text(if (result.fromCache) "ARCHIVÉ" else "OFFICIEL", Modifier.padding(horizontal = 9.dp, vertical = 5.dp), color = Oasis, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                 }
             }
             if (latest != null) {
                 Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(result.formatted(latest.value), color = Navy, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                    Text(result.formatted(latest.value), color = Noyer, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                     Text(latest.year.toString(), color = Muted, modifier = Modifier.padding(bottom = 5.dp))
                 }
                 if (previous != null) {
                     val delta = latest.value - previous.value
                     val prefix = if (delta > 0) "+" else ""
-                    Text("$prefix${result.formatted(delta)} depuis ${previous.year}", color = if (delta >= 0) Color(0xFF168A45) else Color(0xFFB45309), style = MaterialTheme.typography.bodySmall)
+                    Text("$prefix${result.formatted(delta)} depuis ${previous.year}", color = if (delta >= 0) Color(0xFF168A45) else Noyer, style = MaterialTheme.typography.bodySmall)
                 }
                 Sparkline(result.points.map { it.value })
                 Text(result.definition.description, color = Muted, style = MaterialTheme.typography.bodySmall)
@@ -247,7 +262,7 @@ private fun Sparkline(values: List<Double>) {
             )
         }
         for (i in 0 until points.lastIndex) {
-            drawLine(Green, points[i], points[i + 1], strokeWidth = 3.dp.toPx(), cap = StrokeCap.Round)
+            drawLine(Oasis, points[i], points[i + 1], strokeWidth = 3.dp.toPx(), cap = StrokeCap.Round)
         }
     }
 }
@@ -268,7 +283,7 @@ private fun Themes(modifier: Modifier, results: List<IndicatorResult>) {
         "Comparaisons internationales" to "Comparer les pays et les périodes"
     )
     LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item { Text("Tous les domaines", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Navy) }
+        item { Text("Tous les domaines", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Noyer) }
         items(themes) { (title, description) ->
             val count = results.count { result ->
                 when (title) {
@@ -285,7 +300,7 @@ private fun Themes(modifier: Modifier, results: List<IndicatorResult>) {
             Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
                 Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(title, color = Navy, fontWeight = FontWeight.SemiBold)
+                        Text(title, color = Noyer, fontWeight = FontWeight.SemiBold)
                         Text(description, color = Muted, style = MaterialTheme.typography.bodySmall)
                     }
                     if (count > 0) Text("$count", color = Color(0xFF168A45), fontWeight = FontWeight.Bold)
@@ -308,12 +323,12 @@ private fun Sources(modifier: Modifier, loaded: Boolean) {
         "Nations unies" to "À intégrer · Indicateurs mondiaux"
     )
     LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item { Text("Sources et fiabilité", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Navy) }
+        item { Text("Sources et fiabilité", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Noyer) }
         item { Text("Chaque donnée conserve sa source, son code, son unité, son territoire et son année de référence.", color = Muted) }
         items(sources) { (name, status) ->
             Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                    Text(name, color = Navy, fontWeight = FontWeight.SemiBold)
+                    Text(name, color = Noyer, fontWeight = FontWeight.SemiBold)
                     Text(status, color = Muted, style = MaterialTheme.typography.bodySmall)
                 }
             }
