@@ -10,8 +10,8 @@ android {
         applicationId = "com.leafvibe.leafstats"
         minSdk = 26
         targetSdk = 35
-        versionCode = 4
-        versionName = "0.3.1"
+        versionCode = 40
+        versionName = "0.4.0"
     }
     buildFeatures { compose = true }
     compileOptions {
@@ -30,4 +30,5 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     debugImplementation("androidx.compose.ui:ui-tooling")
+    testImplementation("junit:junit:4.13.2")
 }
